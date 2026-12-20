@@ -13,7 +13,7 @@ Trained by this project on one Radeon RX 6800, in three runs that build on each 
 | Amazon Lumberyard Bistro, through the [project for Godot](https://github.com/Jamsers/Bistro-Demo-Tweaked), with our own camera paths and light | Graphics CC BY 4.0, code MIT |
 | Random rooms, made by our own scripts | Our own, Apache-2.0 |
 
-Please keep this credit with the network: *Amazon Lumberyard, "Amazon Lumberyard Bistro", Open Research Content Archive (ORCA), 2017, <https://developer.nvidia.com/orca/amazon-lumberyard-bistro>, CC BY 4.0. Rendered with changes.*
+Licence of the network: Apache-2.0. Please keep this credit with it: *Amazon Lumberyard, "Amazon Lumberyard Bistro", Open Research Content Archive (ORCA), 2017, <https://developer.nvidia.com/orca/amazon-lumberyard-bistro>, CC BY 4.0. Rendered with changes.*
 
 ## Measurements
 

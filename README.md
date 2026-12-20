@@ -2,7 +2,7 @@
 
 Trained networks of [Subpixelia](https://github.com/OneFold-Lab/Subpixelia), and what helpers send in. The code is in the main repository, which holds no networks.
 
-**State:** private. No contributions are accepted yet.
+**State:** no contributions are accepted yet. The program for helpers is not published.
 
 | Folder | Content |
 | ------ | ------- |
@@ -33,4 +33,6 @@ No recordings, images or other large files belong here.
 
 ## Licence
 
-Not decided yet for our own networks. It has to be settled before this repository becomes public.
+- **Our trained networks** (`trained/`): Apache-2.0, see [LICENSE](LICENSE). Each page names the training data and the credit that comes with them.
+- **Contributions** (`test/`, `judgement/`, `way/`, `network/`): CC0-1.0. Helpers agree to that before they send anything.
+- **Tools** (`tools/`): Apache-2.0, as in the main repository.

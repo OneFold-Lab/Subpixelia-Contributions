@@ -20,11 +20,12 @@ A network is added once it reaches its goal in recordings that were not used to 
 
 ## Contributions
 
-From a checkout of the main repository:
-
 ```sh
-tools/collect_contributions.py <this folder> <files>
+tools/collect_contributions.py . <files>   # takes files that were sent in
+tools/check_store.py                       # checks everything that is kept here, as CI does for each pull request
 ```
+
+The first one is a copy from the main repository, under Apache-2.0 as that. Change it there.
 
 It checks each file, refuses what was changed, and keeps the rest. Only contributions under CC0 are accepted. Networks from helpers go to `network/` and count only after we have measured them.
 

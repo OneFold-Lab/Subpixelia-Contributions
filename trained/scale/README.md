@@ -41,4 +41,4 @@ Licence of the network: Apache-2.0. Please keep this credit with it: *Amazon Lum
 - By eye, in motion
 - A training of the same length without water, so a part of the gain may come from the longer training
 
-Known limits: glass in front of dark, detailed rooms, as in the bar, and soft pictures in mirrors, which are not recognised.
+Known limits: much glass at once, such as the bottles in the bar, and soft pictures in mirrors, which are not recognised.

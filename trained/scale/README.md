@@ -1,12 +1,12 @@
 # Scale: from 960x540 to 1920x1080
 
-`scale.net8`, 375 kB, SHA-256 in [`scale.net8.sha256`](scale.net8.sha256). Added on 2026-12-20.
+`scale.net8`, 385 kB, SHA-256 in [`scale.net8.sha256`](scale.net8.sha256). Added on 2026-12-21.
 
-It is for the [learned upscaler](https://github.com/OneFold-Lab/Subpixelia/blob/main/backends/learned/README.md) of Subpixelia, in the version with the pass for mirrors (pull request #104) or later. The host passes the content of the file in `UcNetworkInfo`. 11 layers, 32 channels, 8 bits.
+It is for the [learned upscaler](https://github.com/OneFold-Lab/Subpixelia/blob/main/backends/learned/README.md) of Subpixelia, in the version with the elliptical Gaussian (pull request #116) or later. Older versions refuse the file; for them the [round network](../scale-round/README.md) stays here. The host passes the content of the file in `UcNetworkInfo`. 11 layers, 32 channels, 8 bits, 5 decisions for each output pixel.
 
 ## Origin
 
-Trained by this project on one Radeon RX 6800, in three runs that build on each other: 50 minutes, 45 minutes, and 45 minutes with the pass for mirrors. The output of other upscalers was not used as a teacher.
+Trained by this project on one Radeon RX 6800: it starts from the [round network](../scale-round/README.md), whose last layer got two more values for each output pixel, and was trained on for 70 minutes. These values stretch the Gaussian over the new samples along a direction, after Sony's PSSR 2. The output of other upscalers was not used as a teacher.
 
 | Training data | Licence |
 | ------------- | ------- |
@@ -17,14 +17,14 @@ Licence of the network: Apache-2.0. Please keep this credit with it: *Amazon Lum
 
 ## Measurements
 
-17 recordings that were not used for training, compared with FSR 3.1 ([all values and method](https://github.com/OneFold-Lab/Subpixelia/blob/main/docs/research/training-plan.md#mirrors-and-scale)):
+19 recordings that were not used for training, compared with the round network, both with 8 bits in the backend ([all values and method](https://github.com/OneFold-Lab/Subpixelia/blob/main/docs/research/where-scale-loses.md#elliptical-gaussian-measured-on-2026-12-21)):
 
-- The image is nearer to the reference in all 17, by 0.2 to 2.2 dB.
-- Its change from frame to frame is nearer in 16. On the deck at sea it is 0.2 dB worse, so it flickers a little more there.
-- The rule for mirrors was tuned with seven of these recordings.
-- GPU time on the RX 6800: about 1.1 ms.
+- The image is nearer to the reference by 0.39 dB on average, and its change from frame to frame by 0.38 dB.
+- Better in 18 of 19. In the bar it stays the same (−0.01 dB); its worst edges lie behind glass.
+- Largest gains: room 921 +1.2 dB, deck at sea +0.8 dB, room 910 +0.7 dB.
+- GPU time on the RX 6800: 1.25 ms instead of 1.15 ms.
 
-Storing the network with 8 bits costs less than 0.04 dB.
+Storing the network with 8 bits costs 0.012 dB. It was not compared with FSR 3.1 again; the round network was nearer to the reference than FSR 3.1 in all 17 recordings of that comparison.
 
 ## Not tested
 

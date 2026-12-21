@@ -83,10 +83,11 @@ def check_way(content):
         need(usable, "a step of the way is not usable")
 
 
-def network_values(channels):
+def network_values(channels, decisions=3):
+    """decisions: 3 for each output pixel with a round Gaussian, 5 with an elliptical one."""
     c = channels
     layers = [(3, 48, c), (3, c, c), (3, c, 2 * c), (3, 2 * c, 2 * c), (3, 2 * c, 4 * c), (3, 4 * c, 4 * c),
-              (1, 4 * c, 2 * c), (3, 2 * c, 2 * c), (1, 2 * c, c), (3, c, c), (3, c, 48)]  # fmt: skip
+              (1, 4 * c, 2 * c), (3, 2 * c, 2 * c), (1, 2 * c, c), (3, c, c), (3, c, 16 * decisions)]  # fmt: skip
     return sum((inputs * kernel * kernel + 1) * outputs for kernel, inputs, outputs in layers)
 
 
@@ -102,9 +103,11 @@ def check_network(content):
         raise Refused("the network is damaged") from None
     need(len(raw) > 12 and raw[:4] == b"SPNW", "this is not a network")
     version, channels = struct.unpack("<2I", raw[4:12])
-    need(version == 1 and channels in (16, 24, 32, 48), "the network has an unknown format")
-    need(len(raw) == 12 + 4 * network_values(channels), "the network has the wrong size")
-    need(all(math.isfinite(v) and abs(v) < 1000 for (v,) in struct.iter_unpack("<f", raw[12:])), "the network contains impossible numbers")
+    # Version 1 knows only round networks, version 2 names how many decisions the network makes.
+    start, decisions = (12, 3) if version == 1 else (16, struct.unpack("<I", raw[12:16])[0] if len(raw) >= 16 else 0)
+    need(version in (1, 2) and channels in (16, 24, 32, 48) and decisions in (3, 5), "the network has an unknown format")
+    need(len(raw) == start + 4 * network_values(channels, decisions), "the network has the wrong size")
+    need(all(math.isfinite(v) and abs(v) < 1000 for (v,) in struct.iter_unpack("<f", raw[start:])), "the network contains impossible numbers")
 
 
 CHECKS = {"test": check_test, "judgement": check_judgement, "way": check_way, "network": check_network}

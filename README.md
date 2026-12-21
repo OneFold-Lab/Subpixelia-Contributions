@@ -13,7 +13,8 @@ Trained networks of [Subpixelia](https://github.com/OneFold-Lab/Subpixelia), and
 
 | Feature | State |
 | ------- | ----- |
-| [Scale](trained/scale) | Ready to be tested on other GPUs |
+| [Scale](trained/scale) | Ready to be tested on other GPUs; elliptical, needs Subpixelia with pull request #116 or later |
+| [Scale, round](trained/scale-round) | Replaced by the one above; stays for older versions of Subpixelia |
 | Edge, Clean, Shade | Trained, but short of their goals, so not here yet |
 
 A network is added once it reaches its goal in recordings that were not used to train it. Its page names the training data with licences, the measurements, and what was not tested.

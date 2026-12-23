@@ -7,7 +7,7 @@ Trained networks of [Subpixelia](https://github.com/OneFold-Lab/Subpixelia), and
 | Folder | Content |
 | ------ | ------- |
 | [`trained/`](trained) | Networks that we trained and measured ourselves, one folder per feature, each with origin and measurements |
-| `test/`, `judgement/`, `way/`, `network/` | Contributions, one file each. Created by the tool below when the first one arrives |
+| `test/`, `judgement/`, `way/` | Contributions, one file each. Created by the tool below when the first one arrives |
 
 ## Trained networks
 
@@ -23,17 +23,18 @@ A network is added once it reaches its goal in recordings that were not used to 
 
 ```sh
 tools/collect_contributions.py . <files>   # takes files that were sent in
+tools/collect_contributions.py . --cards <file>   # writes the list of graphics cards from the test reports
 tools/check_store.py                       # checks everything that is kept here, as CI does for each pull request
 ```
 
 The first one is a copy from the main repository, under Apache-2.0 as that. Change it there.
 
-It checks each file, refuses what was changed, and keeps the rest. Only contributions under CC0 are accepted. Networks from helpers go to `network/` and count only after we have measured them.
+It checks each file, refuses what was changed, and keeps the rest. Only contributions under CC0 are accepted. Networks from helpers are not accepted: training was taken out of the program.
 
 No recordings, images or other large files belong here.
 
 ## Licence
 
 - **Our trained networks** (`trained/`): Apache-2.0, see [LICENSE](LICENSE). Each page names the training data and the credit that comes with them.
-- **Contributions** (`test/`, `judgement/`, `way/`, `network/`): CC0-1.0. Helpers agree to that before they send anything.
+- **Contributions** (`test/`, `judgement/`, `way/`): CC0-1.0. Helpers agree to that before they send anything.
 - **Tools** (`tools/`): Apache-2.0, as in the main repository.

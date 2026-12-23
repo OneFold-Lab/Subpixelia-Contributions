@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
 """Takes results that helpers sent in, checks them, and sums them up.
 
-Usage: tools/collect_contributions.py <store> [<file or folder> ...]
+Usage: tools/collect_contributions.py <store> [<file or folder> ...] [--cards <file>]
 
 Files are what the program for helpers saves, or the text of a filled-in page. Each one is read as data only and never run.
 What is fine is kept as <store>/<kind>/<number>.json; the same result counts once, however often it arrives. What is not fine
 is named with the reason and stays where it is. At the end comes a summary of the whole store, also without new files.
-Keep the store outside of this repository. The exit code is 1 if something was refused.
+--cards also writes the graphics cards from the test reports as JSON, for a list on a page. The names in it come from strangers:
+whoever puts them on a page has to escape them. Keep the store outside of this repository. The exit code is 1 if something was refused.
 """
 
 import argparse
-import base64
 import collections
 import hashlib
 import json
@@ -18,13 +18,13 @@ import math
 import os
 import pathlib
 import re
-import struct
+import statistics
 import sys
 
 LARGEST_FILE = 64 << 20
 MOST_STEPS = 30 * 60 * 60  # half an hour, 60 steps per second
 FARTHEST = 100000.0  # metres, or radians
-KIND = {"test", "judgement", "way", "network"}
+KIND = {"test", "judgement", "way"}
 
 
 class Refused(Exception):
@@ -83,34 +83,7 @@ def check_way(content):
         need(usable, "a step of the way is not usable")
 
 
-def network_values(channels, decisions=3):
-    """decisions: 3 for each output pixel with a round Gaussian, 5 with an elliptical one."""
-    c = channels
-    layers = [(3, 48, c), (3, c, c), (3, c, 2 * c), (3, 2 * c, 2 * c), (3, 2 * c, 4 * c), (3, 4 * c, 4 * c),
-              (1, 4 * c, 2 * c), (3, 2 * c, 2 * c), (1, 2 * c, c), (3, c, c), (3, c, 16 * decisions)]  # fmt: skip
-    return sum((inputs * kernel * kernel + 1) * outputs for kernel, inputs, outputs in layers)
-
-
-def check_network(content):
-    only_keys(content, {"gpu", "started_from", "steps", "smaller_error", "network"}, "the network")
-    need(is_text(content["gpu"], 200, empty=True), "'gpu' is not a short text")
-    need(isinstance(content["started_from"], str) and re.fullmatch(r"([0-9a-f]{16})?", content["started_from"]), "'started_from' is not a number")
-    need(is_number(content["steps"], 1, 1e9) and is_number(content["smaller_error"], -100, 100), "the result of the training is impossible")
-    need(isinstance(content["network"], str), "the network is missing")
-    try:
-        raw = base64.b64decode(content["network"], validate=True)
-    except ValueError:
-        raise Refused("the network is damaged") from None
-    need(len(raw) > 12 and raw[:4] == b"SPNW", "this is not a network")
-    version, channels = struct.unpack("<2I", raw[4:12])
-    # Version 1 knows only round networks, version 2 names how many decisions the network makes.
-    start, decisions = (12, 3) if version == 1 else (16, struct.unpack("<I", raw[12:16])[0] if len(raw) >= 16 else 0)
-    need(version in (1, 2) and channels in (16, 24, 32, 48) and decisions in (3, 5), "the network has an unknown format")
-    need(len(raw) == start + 4 * network_values(channels, decisions), "the network has the wrong size")
-    need(all(math.isfinite(v) and abs(v) < 1000 for (v,) in struct.iter_unpack("<f", raw[start:])), "the network contains impossible numbers")
-
-
-CHECKS = {"test": check_test, "judgement": check_judgement, "way": check_way, "network": check_network}
+CHECKS = {"test": check_test, "judgement": check_judgement, "way": check_way}
 
 
 def read(text):
@@ -169,7 +142,50 @@ def chance(wins, losses):
     return min(1.0, 2 * sum(math.comb(n, k) for k in range(most, n + 1)) / 2**n) if n else 1.0
 
 
+def card_name(gpu):
+    """Without the chip that Mesa adds in brackets, so that a card has one name on every system. A name without a number needs it."""
+    short = re.sub(r"\s+\([^()]*\)$", "", gpu)
+    return short if re.search(r"\d", short) else gpu
+
+
+def cards(store):
+    """What the test reports say about each graphics card. Only reports, never our own measurements."""
+    reports = collections.defaultdict(list)
+    for _, test in kept(store, "test"):
+        reports[card_name(test["gpu"])].append(test)
+    result = []
+    for name, tests in sorted(reports.items(), key=lambda entry: entry[0].casefold()):
+        times = collections.defaultdict(list)
+        for test in tests:
+            # The time of a wrong result says nothing.
+            for entry in test["milliseconds"] if test["calculates_correctly"] else ():
+                if entry["planned"]:
+                    times[test["image"], entry["bits"]].append(entry["median"])
+        result.append(
+            {
+                "card": name,
+                "reports": len(tests),
+                "wrong": sum(not test["calculates_correctly"] for test in tests),
+                "systems": sorted({test["system"] for test in tests}),
+                "drivers": sorted({test["driver"] for test in tests} - {""}),
+                "network_milliseconds": [
+                    {"image": image, "bits": bits, "reports": len(values), "median": statistics.median(values), "fastest": min(values), "slowest": max(values)}
+                    for (image, bits), values in sorted(times.items())
+                ],
+            }
+        )
+    return result
+
+
 def summarize(store):
+    print("\nGraphics cards from test reports: only the network was measured (ms), not a game")
+    for card in cards(store):
+        times = ", ".join(
+            f"{time['image']} {time['bits']} bits {time['median']:.2f} ({time['fastest']:.2f} to {time['slowest']:.2f})" for time in card["network_milliseconds"]
+        )
+        wrong = f"  CALCULATES WRONGLY in {card['wrong']}" if card["wrong"] else ""
+        print(f"  {card['card']}, reports: {card['reports']}: {times or 'not measured'}{wrong}")
+
     print("\nSpeed of the planned network (ms)")
     for _, test in kept(store, "test"):
         planned = {entry["bits"]: entry["median"] for entry in test["milliseconds"] if entry["planned"]}
@@ -198,15 +214,13 @@ def summarize(store):
     for scene, time in sorted(seconds.items()):
         print(f"  {scene}: {time / 60:.1f} minutes")
 
-    print("\nNetworks, to be measured by us before they count")
-    for number, network in kept(store, "network"):
-        print(f"  {number} from {network['started_from'] or 'nothing'}, {network['steps']:.0f} steps, says {network['smaller_error']:+.2%} smaller error")
 
 
 def main():
     parser = argparse.ArgumentParser(description="Takes results of helpers, checks them, and sums them up.")
     parser.add_argument("store", type=pathlib.Path)
     parser.add_argument("sources", type=pathlib.Path, nargs="*")
+    parser.add_argument("--cards", type=pathlib.Path, help="write the list of graphics cards to this file")
     arguments = parser.parse_args()
     files = []
     for source in arguments.sources:
@@ -222,6 +236,9 @@ def main():
     if files:
         print(f"{counted['new']} new, {counted['known']} already known, {counted['refused']} refused")
     summarize(arguments.store)
+    if arguments.cards:
+        whole = {"format": 1, "source": "test reports", "cards": cards(arguments.store)}
+        arguments.cards.write_text(json.dumps(whole, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     sys.exit(counted["refused"] > 0)
 
 
